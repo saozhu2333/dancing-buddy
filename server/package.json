@@ -1,0 +1,20 @@
+{
+  "name": "rhythm-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.mjs",
+    "db:init": "node scripts/init-db.mjs",
+    "db:migrate-cloud": "node scripts/migrate-cloud.mjs",
+    "words:import": "node scripts/import-words.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "multer": "^2.0.0",
+    "music-metadata": "^11.0.0",
+    "mysql2": "^3.14.0",
+    "read-excel-file": "^9.3.20",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "yauzl": "^3.4.0"
+  }
+}

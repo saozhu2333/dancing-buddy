@@ -1,0 +1,46 @@
+{
+  "songs": [
+    {
+      "id": -12,
+      "title": "甩葱歌",
+      "artist": "用户提供音源",
+      "file": "ievan-polkka-60s.mp3",
+      "durationMs": 60000,
+      "bpm": 124.75,
+      "offsetMs": 45,
+      "theme": "cyan"
+    },
+    {
+      "id": -13,
+      "title": "火花",
+      "artist": "劲舞团",
+      "file": "huohua-60s.mp3",
+      "durationMs": 60000,
+      "bpm": 154,
+      "offsetMs": 40,
+      "theme": "violet"
+    },
+    {
+      "id": -14,
+      "title": "铃儿响叮当",
+      "artist": "未知",
+      "file": "jingle-bells-63s.mp3",
+      "durationMs": 63033,
+      "bpm": 125,
+      "offsetMs": 40,
+      "theme": "amber",
+      "chart": "charts/jingle-bells.json"
+    },
+    {
+      "id": -15,
+      "title": "You Know I'll Go Get",
+      "artist": "Rizky Ayuba",
+      "file": "you-know-ill-go-get-51s.mp3",
+      "durationMs": 51043,
+      "bpm": 88,
+      "offsetMs": 40,
+      "theme": "amber",
+      "chart": "charts/you-know-ill-go-get.json"
+    }
+  ]
+}

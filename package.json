@@ -1,0 +1,33 @@
+{
+  "name": "rhythm",
+  "productName": "舞动的老铁",
+  "description": "跟着音乐节奏练习英语单词的桌面游戏",
+  "author": "Mario·王",
+  "copyright": "© 2026 Mario·王",
+  "version": "1.0.0",
+  "main": "desktop/main.cjs",
+  "private": true,
+  "workspaces": [
+    "app",
+    "backend",
+    "server"
+  ],
+  "scripts": {
+    "build": "npm run build -w app && npm run build -w backend",
+    "start": "npm start -w server",
+    "db:init": "npm run db:init -w server",
+    "db:migrate-cloud": "npm run db:migrate-cloud -w server",
+    "words:import": "npm run words:import -w server",
+    "dev:game": "npm run dev -w app",
+    "dev:admin": "npm run dev -w backend",
+    "desktop": "npm run build && electron .",
+    "desktop:pack": "npm run build -w app -- --mode portable && npm run build -w backend && node desktop/pack.mjs",
+    "desktop:installer": "npm run desktop:pack && node desktop/distribute.mjs --installer-only",
+    "desktop:release": "npm run desktop:pack && node desktop/distribute.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^40.10.6",
+    "electron-builder": "26.0.12"
+  }
+}
