@@ -1,0 +1,78 @@
+CREATE TABLE IF NOT EXISTS rhythm_songs (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(120) NOT NULL,
+  artist VARCHAR(120) NOT NULL,
+  audio_key CHAR(40) NOT NULL UNIQUE,
+  duration_ms INT UNSIGNED NOT NULL,
+  bpm SMALLINT UNSIGNED NOT NULL,
+  offset_ms INT UNSIGNED NOT NULL DEFAULT 0,
+  theme VARCHAR(16) NOT NULL DEFAULT 'violet',
+  draft MEDIUMTEXT NULL,
+  published_version INT UNSIGNED NULL,
+  is_live BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX rhythm_songs_live (is_live, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS rhythm_chart_versions (
+  song_id INT UNSIGNED NOT NULL,
+  version INT UNSIGNED NOT NULL,
+  chart MEDIUMTEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (song_id, version),
+  FOREIGN KEY (song_id) REFERENCES rhythm_songs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS rhythm_word_banks (
+  id INT UNSIGNED NOT NULL PRIMARY KEY,
+  section VARCHAR(16) NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  sort_order SMALLINT UNSIGNED NOT NULL,
+  UNIQUE KEY rhythm_word_bank_name (section, name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS rhythm_words (
+  id INT UNSIGNED NOT NULL PRIMARY KEY,
+  bank_id INT UNSIGNED NOT NULL,
+  english VARCHAR(255) NOT NULL,
+  chinese VARCHAR(255) NOT NULL,
+  part VARCHAR(40) NULL,
+  INDEX rhythm_words_bank (bank_id, id),
+  FOREIGN KEY (bank_id) REFERENCES rhythm_word_banks(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS rhythm_users (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+  password_hash VARCHAR(161) CHARACTER SET ascii NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS rhythm_custom_libraries (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  owner_id INT UNSIGNED NOT NULL DEFAULT 0,
+  name VARCHAR(80) NOT NULL,
+  UNIQUE KEY rhythm_custom_library_owner_name (owner_id, name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS rhythm_dancer_preferences (
+  owner_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  skin_id VARCHAR(24) CHARACTER SET ascii NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS rhythm_custom_banks (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  library_id INT UNSIGNED NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  revision INT UNSIGNED NOT NULL DEFAULT 0,
+  UNIQUE KEY rhythm_custom_bank_name (library_id, name),
+  FOREIGN KEY (library_id) REFERENCES rhythm_custom_libraries(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS rhythm_custom_words (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  bank_id INT UNSIGNED NOT NULL,
+  english VARCHAR(255) NOT NULL,
+  chinese VARCHAR(255) NOT NULL,
+  INDEX rhythm_custom_words_bank (bank_id, id),
+  FOREIGN KEY (bank_id) REFERENCES rhythm_custom_banks(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

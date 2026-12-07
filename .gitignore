@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+server/media/
+server/data/
+*.log
+# 根目录的裁剪产物，内置音频在 server/assets/builtin-songs 与 app/public/music 中
+/*.mp3
+/*.wav
+# 系统与编辑器缓存
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
