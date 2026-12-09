@@ -8,8 +8,6 @@ export function spellingOf(english: string) {
   return spellingKey(english).toLowerCase().replace(/[^a-z]/g, '')
 }
 
-export const punctuationKeys = ["'", '-', '.']
-
 export function spellingKey(key: string) {
   return key.normalize('NFKD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").replace(/[‐‑–—]/g, '-')
 }
@@ -20,7 +18,7 @@ export function spellingSeparators(english: string) {
   for (const character of spellingKey(english.trim()).toLowerCase()) {
     if (/^[a-z]$/.test(character)) {
       letters++
-    } else if (/\s/.test(character) || punctuationKeys.includes(character)) {
+    } else {
       const separator = /\s/.test(character) ? ' ' : character
       separators.set(letters, (separators.get(letters) ?? '') + separator)
     }
@@ -28,9 +26,10 @@ export function spellingSeparators(english: string) {
   return separators
 }
 
+// 分隔符只用于显示，输入时自动跳过；按空格越过分隔符不算踩点。
 export function spaceIsWordSeparator(english: string, typed: string, answer: string) {
   if (!typed || typed === answer || !answer.startsWith(typed)) return false
-  return /[ -]/.test(spellingSeparators(english).get(typed.length) ?? '')
+  return spellingSeparators(english).has(typed.length)
 }
 
 export function spellingHintStage(mode: EnglishHintMode, step: RoundStep | undefined, now: number, spelled: boolean) {

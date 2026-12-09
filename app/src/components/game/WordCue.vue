@@ -56,7 +56,7 @@ function displayedLetter(character: string, index: number) {
       <span v-if="spellingMismatch">拼写不符，按退格修改</span>
       <span v-else-if="offsetToBeat > hitWindows.Good">{{ wordReady ? '踩点已过，进度条走完后结算' : '踩点已过，仍可完成拼写' }}</span>
       <span v-else-if="wordReady">光点经过判定区白线时按空格</span>
-      <span v-else-if="!typed">{{ slots.length > answer.length ? '只输入字母，跳过空格和符号' : '拼写英文' }}</span>
+      <span v-else-if="!typed">{{ slots.length > answer.length ? '只输入字母，空格和符号会自动跳过' : '拼写英文' }}</span>
     </p>
     <div class="timing" :class="{ 'in-zone': inHitZone, 'can-hit': canHit }">
       <div class="timing-track" aria-hidden="true">

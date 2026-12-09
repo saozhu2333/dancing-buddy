@@ -17,7 +17,7 @@ import { gradeAtDistance, isCriticalCombo, prepareRoundSteps, spellingOnlyPoints
 import { bundledTracks, makePracticeChart, practiceTracks } from './features/game/tracks'
 import { summarizeWordChart, type WordChart } from '../../shared/word-chart.mjs'
 import { makeSoundEffects } from './services/sound-effects'
-import { drawDuelWords, drawWords, hasDuelVocabulary, punctuationKeys, spellingKey, spellingOf, spellingHintStage, spaceIsWordSeparator, type ImportedWord, type WordBank } from './utils/vocabulary'
+import { drawDuelWords, drawWords, hasDuelVocabulary, spellingKey, spellingOf, spellingHintStage, spaceIsWordSeparator, type ImportedWord, type WordBank } from './utils/vocabulary'
 
 const game = useGame()
 const defaultTrack = practiceTracks[0]
@@ -859,7 +859,7 @@ function input(code: string, stamp = performance.now()) {
   expire(now)
   const cue = step.value
   if (!cue || now < cue.inputStartMs) return
-  // Ignore optional separators so Backspace always removes a visible letter.
+  // 分隔符只用于显示：按空格越过分隔符时不算踩点，退格始终删除可见字母。
   if (code === 'Space' && spaceIsWordSeparator(currentWord.value?.english ?? '', typedWord.value, currentSpelling.value)) return
   if (code === 'Space' || code === 'Hit') {
     if (tutorialWaiting.value) return
@@ -918,7 +918,7 @@ function keyboard(event: KeyboardEvent) {
   if (game.phase !== 'playing') return
   if (tutorialRound.value && event.target instanceof HTMLElement && event.target.closest('.tour-actions')) return
   const code = keyboardCode(event)
-  if (code !== 'Space' && code !== 'Backspace' && !punctuationKeys.includes(code) && !/^[A-Z]$/.test(code)) return
+  if (code !== 'Space' && code !== 'Backspace' && !/^[A-Z]$/.test(code)) return
   if (inDuel.value) {
     if (duelKeyboardSource) event.preventDefault()
     if (duelKeyboardSource === 'browser' && !event.repeat) {
@@ -1350,9 +1350,6 @@ onUnmounted(() => {
                 @click="event => { if (event.detail === 0) input('Backspace', event.timeStamp) }">退格</button>
             </div>
             <div class="letter-row">
-              <button v-for="mark in punctuationKeys" :key="mark" :class="{ pressed: pressedKeys.has(mark) }" type="button"
-                @pointerdown.prevent="event => input(mark, event.timeStamp)"
-                @click="event => { if (event.detail === 0) input(mark, event.timeStamp) }">{{ mark }}</button>
               <button class="virtual-space" :class="{ pressed: pressedKeys.has('Space') }" type="button"
                 @pointerdown.prevent="event => input('Space', event.timeStamp)"
                 @click="event => { if (event.detail === 0) input('Space', event.timeStamp) }">空格</button>
