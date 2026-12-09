@@ -4,6 +4,7 @@ import { requireLocalManagement } from '../middleware/local-management.mjs'
 import { pool } from '../db/index.mjs'
 import { RequestError } from '../lib/request-error.mjs'
 import { readLibraryWorkbook, readVocabularyWorkbook, uploadWorkbook, wordLimit } from '../services/vocabulary-excel.mjs'
+import { closeCloudSession, createCloudSession, loadCloudLibrary } from '../services/cloud-vocabulary.mjs'
 
 const template = fileURLToPath(new URL('../../assets/vocabulary-template.xlsx', import.meta.url))
 
@@ -83,6 +84,31 @@ function appendWords(request, incoming) {
   return changeWords(request, (connection, id, current) => insertWords(connection, id, current, incoming))
 }
 
+async function insertCloudWords(connection, bankId, incoming) {
+  const [current] = await connection.execute('SELECT english, chinese FROM rhythm_custom_words WHERE bank_id = ?', [bankId])
+  const existing = new Set(current.map(wordKey))
+  const capacity = Math.max(0, wordLimit - current.length)
+  const rows = []
+  let skipped = 0
+  for (const word of incoming) {
+    const key = wordKey(word)
+    if (existing.has(key)) {
+      skipped += 1
+      continue
+    }
+    existing.add(key)
+    if (rows.length >= capacity) {
+      skipped += 1
+      continue
+    }
+    rows.push([bankId, word.english, word.chinese, word.part])
+  }
+  for (let offset = 0; offset < rows.length; offset += 200) {
+    await connection.query('INSERT INTO rhythm_custom_words (bank_id, english, chinese, part) VALUES ?', [rows.slice(offset, offset + 200)])
+  }
+  return { added: rows.length, skipped }
+}
+
 async function deleteCategory(id, related, category, missing) {
   const connection = await pool.getConnection()
   try {
@@ -127,6 +153,50 @@ vocabularyRoutes.use('/vocabulary', requireLocalManagement)
 
 vocabularyRoutes.get('/vocabulary/template', (_request, response) => {
   response.download(template, '自定义词库导入模板.xlsx')
+})
+
+vocabularyRoutes.post('/vocabulary/cloud/login', async (request, response) => {
+  response.json(await createCloudSession(request.body?.provider, request.body))
+})
+
+vocabularyRoutes.post('/vocabulary/cloud/logout', (request, response) => {
+  closeCloudSession(request.body?.sessionId)
+  response.sendStatus(204)
+})
+
+vocabularyRoutes.post('/vocabulary/cloud/import', async (request, response) => {
+  const cloud = await loadCloudLibrary(request.body?.sessionId, request.body?.libraryId)
+  if (!cloud.banks.length) throw new RequestError(409, '该云词库没有可导入的单词')
+  const connection = await pool.getConnection()
+  try {
+    await connection.beginTransaction()
+    const [[library]] = await connection.execute('SELECT id FROM rhythm_custom_libraries WHERE name = ? ORDER BY owner_id, id LIMIT 1', [cloud.name])
+    let libraryId = library?.id
+    if (!libraryId) {
+      const [result] = await connection.execute('INSERT INTO rhythm_custom_libraries (name) VALUES (?)', [cloud.name])
+      libraryId = result.insertId
+    }
+    let added = 0
+    let skipped = 0
+    for (const bank of cloud.banks) {
+      const [[existing]] = await connection.execute('SELECT id FROM rhythm_custom_banks WHERE library_id = ? AND name = ?', [libraryId, bank.name])
+      let bankId = existing?.id
+      if (!bankId) {
+        const [result] = await connection.execute('INSERT INTO rhythm_custom_banks (library_id, name) VALUES (?, ?)', [libraryId, bank.name])
+        bankId = result.insertId
+      }
+      const counts = await insertCloudWords(connection, bankId, bank.words)
+      added += counts.added
+      skipped += counts.skipped
+    }
+    await connection.commit()
+    response.json({ libraryId, name: cloud.name, banks: cloud.banks.length, added, skipped, invalid: cloud.invalid })
+  } catch (error) {
+    await connection.rollback()
+    throw error
+  } finally {
+    connection.release()
+  }
 })
 
 vocabularyRoutes.get('/vocabulary/libraries', async (request, response) => {

@@ -12,6 +12,9 @@ const props = defineProps<{
 const emit = defineEmits<{ key: [code: string, stamp: number] }>()
 const keys = ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']
 const burst = computed(() => duelBurst(props.player, props.now, props.finished))
+const hasCue = computed(() => Boolean(props.step && props.word))
+const activeWord = computed(() => Boolean(hasCue.value && !props.finished && props.now >= (props.step?.inputStartMs ?? Infinity)))
+const waitingWord = computed(() => hasCue.value && !activeWord.value)
 </script>
 
 <template>
@@ -23,10 +26,13 @@ const burst = computed(() => duelBurst(props.player, props.now, props.finished))
         <span v-if="player.score.combo"> × {{ player.score.combo }}</span>
         <strong v-if="burst" class="critical-grade" :data-combo="burst.combo">暴击</strong>
       </div>
-      <WordCue v-if="step && word && now >= step.inputStartMs && !finished" :word="word" :step="step" :now="now"
-        :typed="player.typed" :hint="hint" :disabled="!playing" :hit-label="number + 'P 单词踩点'"
-        @hit="stamp => emit('key', 'Hit', stamp)" />
-      <p v-else class="notice">{{ finished ? `最高连击 ${player.score.maxCombo}` : now < 0 ? `准备 · ${Math.ceil(-now / 1000)}` : step ? '等待下一题' : '答题结束' }}</p>
+      <div class="duel-cue-area">
+        <WordCue v-if="step && word" :word="word" :step="step" :now="now"
+          :typed="player.typed" :hint="hint" :disabled="!playing || waitingWord" :hit-label="number + 'P 单词踩点'"
+          :class="{ waiting: waitingWord }" :inert="waitingWord" :aria-hidden="waitingWord ? 'true' : undefined"
+          @hit="stamp => emit('key', 'Hit', stamp)" />
+        <p v-if="!activeWord" class="notice duel-cue-notice">{{ finished ? `最高连击 ${player.score.maxCombo}` : now < 0 ? `准备 · ${Math.ceil(-now / 1000)}` : step ? '等待下一题' : '答题结束' }}</p>
+      </div>
     </div>
     <div v-if="virtual && playing" class="virtual-keyboard" :aria-label="`${number}P 虚拟键盘`">
       <div v-for="row in keys" :key="row" class="letter-row">

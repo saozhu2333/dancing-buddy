@@ -80,6 +80,11 @@ a { color: inherit; text-decoration: none; }
 .duel-lane-head { width: 100%; color: var(--theme); font-size: 14px; }
 .duel-prompt { display: grid; justify-items: center; align-content: start; gap: 8px; min-height: 134px; width: 100%; text-align: center; }
 .duel-grade { min-height: 22px; }
+/* 等待下一题时保留整块题面占位，避免单词隐藏/出现时改变行高导致舞台抖动。 */
+.duel-cue-area { position: relative; display: grid; justify-items: center; gap: inherit; width: 100%; min-width: 0; }
+.duel-cue-area > .word-cue.waiting { visibility: hidden; }
+.duel-cue-notice { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; }
+.duel-prompt .word-meaning { display: grid; align-content: center; min-height: 2.24em; }
 .word-cue { display: grid; justify-items: center; gap: inherit; width: 100%; min-width: 0; }
 .word-cue p { margin: 0; color: #e0d2f2; font-size: 14px; }
 .duel-lane .virtual-keyboard { width: 100%; }
