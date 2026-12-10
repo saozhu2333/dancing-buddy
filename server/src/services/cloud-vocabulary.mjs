@@ -137,7 +137,34 @@ function splitLargeBanks(banks) {
   return result
 }
 
+async function kingsgamePlayerLibraries(session) {
+  const { data } = await cloudRequest(session.baseUrl, '/api/offline/libraries', authOf(session))
+  const libraries = Array.isArray(data?.libraries) ? data.libraries : []
+  const books = Array.isArray(data?.books) ? data.books : []
+  return [...libraries.map(item => ({ ...item, id: Number(item.id) })),
+    ...books.map(item => ({ ...item, id: `book:${item.id}` }))].map(item => ({
+    id: item.id, name: String(item.name ?? ''), wordCount: Number(item.wordCount) || 0,
+  }))
+}
+
+async function kingsgamePlayerLibrary(session, libraryId) {
+  const path = typeof libraryId === 'string'
+    ? `/api/offline/books/${libraryId.slice('book:'.length)}`
+    : `/api/offline/libraries/${libraryId}`
+  const { data } = await cloudRequest(session.baseUrl, path, authOf(session))
+  const categories = Array.isArray(data?.categories) ? data.categories : []
+  const rows = Array.isArray(data?.words) ? data.words : []
+  const wordsByCategory = new Map()
+  for (const word of rows) {
+    const id = Number(word.categoryId)
+    if (!wordsByCategory.has(id)) wordsByCategory.set(id, [])
+    wordsByCategory.get(id).push(word)
+  }
+  return buildBanks(categories, wordsByCategory)
+}
+
 async function kingsgameLibraries(session) {
+  if (session.player) return kingsgamePlayerLibraries(session)
   const { token } = authOf(session)
   const { data } = await cloudRequest(session.baseUrl, '/api/admin/libraries', { token })
   return (data?.libraries ?? []).map(library => ({
@@ -146,6 +173,7 @@ async function kingsgameLibraries(session) {
 }
 
 async function kingsgameLibrary(session, libraryId) {
+  if (session.player) return kingsgamePlayerLibrary(session, libraryId)
   const { token } = authOf(session)
   const { data } = await cloudRequest(session.baseUrl, `/api/admin/libraries/${libraryId}/categories`, { token })
   const categories = Array.isArray(data?.categories) ? data.categories : []
@@ -218,7 +246,9 @@ export async function createCloudSession(providerKey, { baseUrl, username, passw
   if (providerKey === 'kingsgame') {
     const { data } = await cloudRequest(base, '/api/admin/login', { method: 'POST', body: { username: account, password } })
     if (!data?.token) throw new RequestError(502, '云端登录响应异常，请检查账号权限')
-    session = { token: data.token }
+    // This login endpoint returns a player token for ordinary accounts.
+    const player = Boolean(data.role && data.role !== 'admin' && data.role !== 'manager')
+    session = { token: player ? data.personalToken || data.token : data.token, player }
   } else {
     const { response } = await cloudRequest(base, '/api/admin/login', { method: 'POST', body: { username: account, password } })
     const cookie = readCookie(response)
@@ -250,8 +280,9 @@ export async function listCloudLibraries(sessionId) {
 
 export async function loadCloudLibrary(sessionId, libraryId) {
   const session = requireSession(sessionId)
-  const id = Number(libraryId)
-  if (!Number.isInteger(id) || id <= 0) throw new RequestError(400, '请选择云端词库')
+  const isBook = session.player && typeof libraryId === 'string' && /^book:[1-9]\d*$/.test(libraryId)
+  const id = isBook ? libraryId : Number(libraryId)
+  if (!isBook && (!Number.isInteger(id) || id <= 0)) throw new RequestError(400, '请选择云端词库')
   const libraries = await listCloudLibraries(sessionId)
   const library = libraries.find(item => item.id === id)
   if (!library) throw new RequestError(404, '找不到该云词库')

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 
-type Library = { id: number; name: string; wordCount: number | null }
+type Library = { id: number | string; name: string; wordCount: number | null }
 type Login = { sessionId: string; username: string; libraries: Library[] }
 type ImportResult = { libraryId: number; name: string; banks: number; added: number; skipped: number; invalid: number }
 
@@ -21,7 +21,7 @@ const baseUrl = ref('')
 const username = ref('')
 const password = ref('')
 const session = ref<Login>()
-const selected = ref<number>()
+const selected = ref<Library['id']>()
 const search = ref('')
 const busy = ref(false)
 const error = ref('')
@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
         </div>
         <form v-else-if="step === 1" @submit.prevent="login">
           <h2 ref="stepHeading" tabindex="-1">登录{{ provider?.name }}</h2>
-          <p class="cloud-caption">请输入该平台的管理账号和密码。</p>
+          <p class="cloud-caption">{{ provider?.key === 'kingsgame' ? '请输入该平台的账号和密码。' : '请输入该平台的管理账号和密码。' }}</p>
           <label>账号 <input v-model.trim="username" maxlength="64" autocomplete="username" required :disabled="busy" /></label>
           <label>密码 <input v-model="password" type="password" maxlength="256" autocomplete="current-password" required :disabled="busy" /></label>
           <details class="cloud-advanced">

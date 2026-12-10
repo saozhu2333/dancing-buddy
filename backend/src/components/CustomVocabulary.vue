@@ -21,11 +21,23 @@ const upload = ref<HTMLInputElement>()
 const workbook = ref<File>()
 const libraryUpload = ref<HTMLInputElement>()
 const libraryWorkbook = ref<File>()
+const bankSearch = ref('')
+const matchingBanks = computed(() => {
+  const banks = library.value?.banks ?? []
+  const query = bankSearch.value.trim().toLowerCase()
+  return query ? banks.filter(bank => bank.name.toLowerCase().includes(query)) : banks
+})
 const wordSearch = ref('')
-const displayedWordLimit = ref(100)
+const wordsPerPage = 10
+const wordPage = ref(1)
 const matchingWords = computed(() => {
   const search = wordSearch.value.trim().toLowerCase()
   return search ? words.value.filter(word => word.english.toLowerCase().includes(search) || word.chinese.includes(search)) : words.value
+})
+const wordPageCount = computed(() => Math.max(1, Math.ceil(matchingWords.value.length / wordsPerPage)))
+const visibleWords = computed(() => {
+  const start = (wordPage.value - 1) * wordsPerPage
+  return matchingWords.value.slice(start, start + wordsPerPage)
 })
 const libraryName = ref('')
 const bankName = ref('')
@@ -56,6 +68,7 @@ function selectLibrary(id: number) {
   removingCategory.value = undefined
   clearBank()
   bankName.value = ''
+  bankSearch.value = ''
 }
 
 function clearBank() {
@@ -110,7 +123,7 @@ async function openBank(bank: Bank) {
   activeBank.value = bank
   setWords(bank, detail.words)
   wordSearch.value = ''
-  displayedWordLimit.value = 100
+  wordPage.value = 1
   clearWordInputs()
   workbook.value = undefined
   if (upload.value) upload.value.value = ''
@@ -123,6 +136,7 @@ async function addBank() {
     const bank: Bank = await props.api(`/libraries/${current.id}/banks`, json('POST', { name: bankName.value }))
     current.banks.push(bank)
     bankName.value = ''
+    bankSearch.value = ''
     await openBank(bank)
   })
 }
@@ -130,6 +144,7 @@ async function addBank() {
 function setWords(bank: Bank, updated: Word[]) {
   words.value = updated
   bank.wordCount = updated.length
+  wordPage.value = Math.min(wordPage.value, wordPageCount.value)
 }
 
 function clearWordInputs() {
@@ -193,6 +208,7 @@ async function showImportedLibrary(id: number) {
   await action(async () => {
     await reload()
     selectLibrary(id)
+    bankSearch.value = ''
     const bank = library.value?.banks[0]
     if (bank) await openBank(bank)
   })
@@ -231,20 +247,22 @@ onMounted(() => action(reload))
           <label>新词库名称 <input v-model.trim="libraryName" maxlength="80" placeholder="例如 课堂单词" required /></label>
           <button class="primary" :disabled="busy">创建词库</button>
         </form>
-        <div v-for="item in libraries" :key="item.id" class="category">
-          <div class="category-row">
-            <button type="button" class="song" :class="{ selected: item.id === libraryId }"
-              :aria-pressed="item.id === libraryId" :disabled="busy" @click="selectLibrary(item.id)">
-              <span>{{ item.name }}</span><small>{{ item.banks.length }} 个子分类</small>
-            </button>
-            <button type="button" class="danger" :aria-label="`删除大分类 ${item.name}`"
-              :aria-expanded="removingCategory?.type === 'library' && removingCategory.id === item.id"
-              :disabled="busy" @click="removingCategory = { type: 'library', id: item.id }">删除</button>
-          </div>
-          <div v-if="removingCategory?.type === 'library' && removingCategory.id === item.id" class="category-confirm">
-            <p role="alert">删除「{{ item.name }}」会一并删除其中 {{ item.banks.length }} 个子分类和 {{ libraryWordCount(item) }} 个词。</p>
-            <button type="button" class="danger" :disabled="busy" @click="deleteLibrary(item)">确认删除大分类</button>
-            <button type="button" :disabled="busy" @click="removingCategory = undefined">取消</button>
+        <div v-if="libraries.length" class="category-list" role="group" aria-label="大分类">
+          <div v-for="item in libraries" :key="item.id" class="category">
+            <div class="category-row">
+              <button type="button" class="song" :class="{ selected: item.id === libraryId }"
+                :aria-pressed="item.id === libraryId" :disabled="busy" @click="selectLibrary(item.id)">
+                <span>{{ item.name }}</span><small>{{ item.banks.length }} 个子分类</small>
+              </button>
+              <button type="button" class="danger" :aria-label="`删除大分类 ${item.name}`"
+                :aria-expanded="removingCategory?.type === 'library' && removingCategory.id === item.id"
+                :disabled="busy" @click="removingCategory = { type: 'library', id: item.id }">删除</button>
+            </div>
+            <div v-if="removingCategory?.type === 'library' && removingCategory.id === item.id" class="category-confirm">
+              <p role="alert">删除「{{ item.name }}」会一并删除其中 {{ item.banks.length }} 个子分类和 {{ libraryWordCount(item) }} 个词。</p>
+              <button type="button" class="danger" :disabled="busy" @click="deleteLibrary(item)">确认删除大分类</button>
+              <button type="button" :disabled="busy" @click="removingCategory = undefined">取消</button>
+            </div>
           </div>
         </div>
       </section>
@@ -254,22 +272,29 @@ onMounted(() => action(reload))
           <label>子分类名称 <input v-model.trim="bankName" maxlength="80" placeholder="例如 第一单元" required /></label>
           <button class="primary" :disabled="busy">创建子分类</button>
         </form>
-        <div v-for="bank in library.banks" :key="bank.id" class="category">
-          <div class="category-row">
-            <button type="button" class="song" :class="{ selected: activeBank?.id === bank.id }"
-              :aria-pressed="activeBank?.id === bank.id" :disabled="busy" @click="action(() => openBank(bank))">
-              <span>{{ bank.name }}</span><small>{{ bank.wordCount ? `${bank.wordCount} 词` : '待录入词汇' }}</small>
-            </button>
-            <button type="button" class="danger" :aria-label="`删除子分类 ${bank.name}`"
-              :aria-expanded="removingCategory?.type === 'bank' && removingCategory.id === bank.id"
-              :disabled="busy" @click="removingCategory = { type: 'bank', id: bank.id }">删除</button>
-          </div>
-          <div v-if="removingCategory?.type === 'bank' && removingCategory.id === bank.id" class="category-confirm">
-            <p role="alert">删除「{{ bank.name }}」会一并删除其中 {{ bank.wordCount }} 个词。</p>
-            <button type="button" class="danger" :disabled="busy" @click="deleteBank(bank)">确认删除子分类</button>
-            <button type="button" :disabled="busy" @click="removingCategory = undefined">取消</button>
+        <label v-if="library.banks.length > 5 || bankSearch" class="bank-search">
+          查找子分类
+          <input v-model="bankSearch" type="search" placeholder="输入子分类名称" />
+        </label>
+        <div v-if="matchingBanks.length" :key="library.id" class="category-list" role="group" aria-label="子分类">
+          <div v-for="bank in matchingBanks" :key="bank.id" class="category">
+            <div class="category-row">
+              <button type="button" class="song" :class="{ selected: activeBank?.id === bank.id }"
+                :aria-pressed="activeBank?.id === bank.id" :disabled="busy" @click="action(() => openBank(bank))">
+                <span>{{ bank.name }}</span><small>{{ bank.wordCount ? `${bank.wordCount} 词` : '待录入词汇' }}</small>
+              </button>
+              <button type="button" class="danger" :aria-label="`删除子分类 ${bank.name}`"
+                :aria-expanded="removingCategory?.type === 'bank' && removingCategory.id === bank.id"
+                :disabled="busy" @click="removingCategory = { type: 'bank', id: bank.id }">删除</button>
+            </div>
+            <div v-if="removingCategory?.type === 'bank' && removingCategory.id === bank.id" class="category-confirm">
+              <p role="alert">删除「{{ bank.name }}」会一并删除其中 {{ bank.wordCount }} 个词。</p>
+              <button type="button" class="danger" :disabled="busy" @click="deleteBank(bank)">确认删除子分类</button>
+              <button type="button" :disabled="busy" @click="removingCategory = undefined">取消</button>
+            </div>
           </div>
         </div>
+        <p v-else-if="bankSearch">没有匹配的子分类。</p>
       </section>
     </aside>
     <section class="panel">
@@ -292,9 +317,14 @@ onMounted(() => action(reload))
           </form>
         </div>
         <h3>已添加 {{ words.length }} 个词</h3>
-        <label v-if="words.length">搜索词汇 <input v-model="wordSearch" type="search" placeholder="按英文或中文查找" @input="displayedWordLimit = 100" /></label>
+        <label v-if="words.length">搜索词汇 <input v-model="wordSearch" type="search" placeholder="按英文或中文查找" @input="wordPage = 1" /></label>
+        <nav v-if="wordPageCount > 1" class="word-pagination" aria-label="词汇分页">
+          <span role="status">第 {{ wordPage }} / {{ wordPageCount }} 页 · {{ matchingWords.length }} 词</span>
+          <button type="button" :disabled="busy || wordPage === 1" @click="wordPage--">上一页</button>
+          <button type="button" :disabled="busy || wordPage === wordPageCount" @click="wordPage++">下一页</button>
+        </nav>
         <ul v-if="matchingWords.length" class="word-list">
-          <li v-for="word in matchingWords.slice(0, displayedWordLimit)" :key="word.id">
+          <li v-for="word in visibleWords" :key="word.id">
             <span><strong lang="en">{{ word.english }}</strong><small>{{ word.part ? `${word.part} · ` : '' }}{{ word.chinese }}</small></span>
             <div v-if="removing === word.id">
               <button type="button" :disabled="busy" @click="deleteWord(word.id)">确认删除</button>
@@ -306,7 +336,6 @@ onMounted(() => action(reload))
             </div>
           </li>
         </ul>
-        <button v-if="displayedWordLimit < matchingWords.length" type="button" @click="displayedWordLimit += 100">显示更多</button>
         <p v-else-if="wordSearch && !matchingWords.length">没有匹配的词汇。</p>
       </template>
       <template v-else>
@@ -316,3 +345,24 @@ onMounted(() => action(reload))
     </section>
   </div>
 </template>
+
+<style scoped>
+.category-list {
+  max-height: min(32dvh, 300px);
+  overflow-y: auto;
+  padding: 0 4px 4px;
+  margin: 6px -4px 0;
+}
+.bank-search { margin: 12px 0 0; }
+.word-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.word-pagination span {
+  margin-right: auto;
+  color: #665777;
+  font-size: 14px;
+}
+</style>
