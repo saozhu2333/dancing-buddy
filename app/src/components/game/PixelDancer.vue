@@ -20,6 +20,10 @@ function decorationColor(fill: NonNullable<DancerSkin['coat']>[number]['fill']) 
 const backView = computed(() => props.pose.view === 'back')
 const sideView = computed(() => props.pose.view === 'left' || props.pose.view === 'right')
 const facingLeft = computed(() => (props.pose.view ?? props.pose.face) === 'left')
+const airborne = computed(() => {
+  const [, leftFoot, , rightFoot] = props.pose.legs
+  return props.pose.airborne || Math.max(leftFoot[1], rightFoot[1]) < 37
+})
 const bodyTransform = computed(() => {
   const { body: [x, y], rotation = 0 } = props.pose
   if (!rotation && !sideView.value) return
@@ -61,8 +65,8 @@ const limbs = computed(() => {
   <svg class="pixel-dancer" viewBox="0 0 44 43" shape-rendering="crispEdges"
     aria-hidden="true" focusable="false" :data-downcast="downcast || undefined" :data-skin="skinId"
     :data-view="pose.view" :data-rotation="pose.rotation" :data-duel-player="duelPlayer">
-    <path :d="pose.airborne ? 'M15 40h14v1H15zM18 41h8v1h-8z' : 'M10 40h24v1H10zM14 41h16v1H14z'"
-      :fill="palette.accent" :opacity="pose.airborne ? .25 : .4"/>
+    <path :d="airborne ? 'M15 40h14v1H15zM18 41h8v1h-8z' : 'M10 40h24v1H10zM14 41h16v1H14z'"
+      :fill="palette.accent" :opacity="airborne ? .25 : .4"/>
     <g class="dancer-body" :transform="bodyTransform">
       <g v-for="limb in limbs" :key="limb.side">
         <path :d="limb.legOutline" fill="#120d20"/>

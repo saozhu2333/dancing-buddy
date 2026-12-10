@@ -1,5 +1,5 @@
 import { dancerSkins, type DancerSkinId } from './dancer-skins'
-import { idlePose, sharedDanceMoves, type Pose } from './shared-motions'
+import { idlePose, type Pose } from './shared-motions'
 import type { Motion } from './skin-types'
 
 export { idlePose, victoryPose, type Pose } from './shared-motions'
@@ -9,7 +9,7 @@ export const dancerMotion = Object.fromEntries(
 ) as Record<DancerSkinId, Motion>
 
 export function dancePoseAtBeat(skin: DancerSkinId, beat: number): Pose {
-  if (beat < 0) return idlePose
+  if (!Number.isFinite(beat) || beat < 0) return idlePose
   const phrase = Math.floor(beat / 8)
   const withinPhrase = beat % 8
   if (withinPhrase >= 6) {
@@ -17,8 +17,9 @@ export function dancePoseAtBeat(skin: DancerSkinId, beat: number): Pose {
     return stunt[Math.floor((withinPhrase - 6) * 4)]
   }
   const { dance } = dancerMotion[skin]
-  const index = phrase % (dance.length + sharedDanceMoves.length)
-  const move = index < dance.length ? dance[index] : sharedDanceMoves[index - dance.length]
-  return move[Math.floor(beat * 2) % move.length]
+  // Three two-beat moves lead into the stunt at the end of each phrase.
+  const moveIndex = phrase * 3 + Math.floor(withinPhrase / 2)
+  const move = dance[moveIndex % dance.length]
+  return move[Math.floor((withinPhrase % 2) * move.length / 2)]
 }
 

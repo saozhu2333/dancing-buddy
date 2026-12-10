@@ -62,6 +62,3 @@ export const victoryPose: Pose = {
   arms: [[15, 17], [12, 11], [29, 17], [32, 11]],
   legs: [[17, 31], [15, 38], [27, 31], [29, 38]],
 }
-
-// Shared bonus moves can be added here without changing each skin.
-export const sharedDanceMoves: readonly Pose[][] = []
