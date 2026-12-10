@@ -1,23 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import CloudVocabularyImport from './CloudVocabularyImport.vue'
 
 type Bank = { id: number; libraryId: number; name: string; wordCount: number }
 type Library = { id: number; name: string; banks: Bank[] }
 type Word = { id: number; english: string; chinese: string; part: string | null }
 type WordResult = { words: Word[]; added: number; skipped: number }
-type CloudLibrary = { id: number; name: string; wordCount: number | null }
-type CloudState = {
-  baseUrl: string
-  username: string
-  password: string
-  sessionId: string
-  displayName: string
-  libraries: CloudLibrary[]
-  libraryId: number
-}
-type CloudLoginResult = { sessionId: string; username: string; libraries: CloudLibrary[] }
-type CloudImportResult = { libraryId: number; name: string; banks: number; added: number; skipped: number; invalid: number }
-
 const props = defineProps<{ api: (path: string, options?: RequestInit) => Promise<any> }>()
 const libraries = ref<Library[]>([])
 const libraryId = ref(0)
@@ -44,17 +32,6 @@ const bankName = ref('')
 const busy = ref(false)
 const error = ref('')
 const message = ref('')
-
-const cloudSources = [
-  { key: 'kingsgame', label: '王者消消乐', baseUrl: 'http://kingsgame.tutouguai.cn' },
-  { key: 'ylgy', label: '英乐个语', baseUrl: 'http://ylgy.tutouguai.cn' },
-]
-const clouds = reactive<Record<string, CloudState>>({})
-for (const source of cloudSources) {
-  clouds[source.key] = {
-    baseUrl: source.baseUrl, username: '', password: '', sessionId: '', displayName: '', libraries: [], libraryId: 0,
-  }
-}
 
 const json = (method: string, body: unknown): RequestInit => ({
   method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -212,46 +189,13 @@ async function importLibrary() {
   })
 }
 
-function cloudLabel(key: string) {
-  return cloudSources.find(source => source.key === key)?.label ?? '云端'
-}
-
-async function cloudLogin(key: string) {
+async function showImportedLibrary(id: number) {
   await action(async () => {
-    const state = clouds[key]
-    const result: CloudLoginResult = await props.api('/cloud/login', json('POST', {
-      provider: key, baseUrl: state.baseUrl, username: state.username, password: state.password,
-    }))
-    state.sessionId = result.sessionId
-    state.displayName = result.username
-    state.libraries = result.libraries ?? []
-    state.libraryId = state.libraries[0]?.id ?? 0
-    state.password = ''
-    message.value = `已连接${cloudLabel(key)}，选择云词库后即可导入。`
-  })
-}
-
-async function cloudImport(key: string) {
-  await action(async () => {
-    const state = clouds[key]
-    if (!state.sessionId || !state.libraryId) return
-    const result: CloudImportResult = await props.api('/cloud/import', json('POST', {
-      sessionId: state.sessionId, libraryId: state.libraryId,
-    }))
     await reload()
-    selectLibrary(result.libraryId)
+    selectLibrary(id)
     const bank = library.value?.banks[0]
     if (bank) await openBank(bank)
-    message.value = `已从${cloudLabel(key)}导入「${result.name}」：${result.banks} 个子分类，新增 ${result.added} 个词，跳过 ${result.skipped} 个重复或无效词。`
   })
-}
-
-function cloudLogout(key: string) {
-  const state = clouds[key]
-  if (state.sessionId) void props.api('/cloud/logout', json('POST', { sessionId: state.sessionId })).catch(() => {})
-  state.sessionId = state.displayName = ''
-  state.libraries = []
-  state.libraryId = 0
 }
 
 async function deleteWord(id: number) {
@@ -276,6 +220,7 @@ onMounted(() => action(reload))
     <aside>
       <section class="panel">
         <h1>自定义词库</h1>
+        <CloudVocabularyImport :api="api" :disabled="busy" @imported="showImportedLibrary" />
         <form @submit.prevent="importLibrary">
           <h2>整本导入 .xls</h2>
           <p>文件名作为大分类，每张表的名称作为子分类。再次导入会合并到同名分类。</p>
@@ -301,34 +246,6 @@ onMounted(() => action(reload))
             <button type="button" class="danger" :disabled="busy" @click="deleteLibrary(item)">确认删除大分类</button>
             <button type="button" :disabled="busy" @click="removingCategory = undefined">取消</button>
           </div>
-        </div>
-      </section>
-      <section class="panel">
-        <h2>云端词库导入</h2>
-        <p>登录对应项目的管理账号后，可把云端词库整本导入到本地。同名大分类和子分类会合并，重复词汇会跳过。</p>
-        <div v-for="source in cloudSources" :key="source.key">
-          <h3>{{ source.label }}</h3>
-          <template v-if="clouds[source.key].sessionId">
-            <p>已连接账号 {{ clouds[source.key].displayName }}</p>
-            <label v-if="clouds[source.key].libraries.length">云词库
-              <select v-model.number="clouds[source.key].libraryId" :disabled="busy">
-                <option v-for="item in clouds[source.key].libraries" :key="item.id" :value="item.id">
-                  {{ item.name }}{{ item.wordCount ? `（${item.wordCount} 个词）` : '' }}
-                </option>
-              </select>
-            </label>
-            <p v-else>该账号下没有可导入的云词库。</p>
-            <div class="tools">
-              <button type="button" class="primary" :disabled="busy || !clouds[source.key].libraryId" @click="cloudImport(source.key)">导入到本地</button>
-              <button type="button" :disabled="busy" @click="cloudLogout(source.key)">断开</button>
-            </div>
-          </template>
-          <form v-else @submit.prevent="cloudLogin(source.key)">
-            <label>服务地址 <input v-model.trim="clouds[source.key].baseUrl" maxlength="200" placeholder="http://..." required /></label>
-            <label>账号 <input v-model.trim="clouds[source.key].username" maxlength="64" autocomplete="username" required /></label>
-            <label>密码 <input v-model="clouds[source.key].password" type="password" maxlength="256" autocomplete="current-password" required /></label>
-            <button class="primary" :disabled="busy">登录并读取词库</button>
-          </form>
         </div>
       </section>
       <section v-if="library" class="panel">

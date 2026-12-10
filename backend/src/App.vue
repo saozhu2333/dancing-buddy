@@ -42,7 +42,7 @@ async function request(path: string, options?: RequestInit) {
   const response = await fetch('/api' + path, options)
   if (response.status === 204) return
   const result = await response.json()
-  if (!response.ok) throw new Error(result.error || '请求失败')
+  if (!response.ok) throw Object.assign(new Error(result.error || '请求失败'), { status: response.status })
   return result
 }
 const api = (path: string, options?: RequestInit) => request('/music' + path, options)

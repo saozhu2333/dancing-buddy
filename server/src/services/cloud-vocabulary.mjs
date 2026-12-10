@@ -230,7 +230,13 @@ export async function createCloudSession(providerKey, { baseUrl, username, passw
   }
   const id = randomUUID()
   sessions.set(id, { ...session, id, provider: providerKey, baseUrl: base, username: account, expiresAt: Date.now() + SESSION_TTL })
-  return { sessionId: id, username: account, provider: providerKey, label: provider.label, libraries: await listCloudLibraries(id) }
+  try {
+    const libraries = await listCloudLibraries(id)
+    return { sessionId: id, username: account, provider: providerKey, label: provider.label, libraries }
+  } catch (error) {
+    sessions.delete(id)
+    throw error
+  }
 }
 
 export function closeCloudSession(sessionId) {

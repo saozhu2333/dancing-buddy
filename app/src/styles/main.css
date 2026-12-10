@@ -128,15 +128,10 @@ a { color: inherit; text-decoration: none; }
 .difficulty-options small { color: #cbbade; font-size: 11px; }
 .music-credit { color: #c1b1d6; font-size: 12px; line-height: 1.6; margin: 10px 0 0; }
 .music-credit a { color: var(--theme); text-decoration: underline; text-underline-offset: 2px; }
-.bank-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
-.bank-options label { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 8px; border: 1px solid #4d3b66; border-radius: 6px; cursor: pointer; font-size: 13px; }
 .bank-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .school-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .school-options .quiet[aria-pressed="true"] { border-color: var(--theme); color: #f6f1ff; background: #2a1a40; }
-.bank-options label.active { border-color: var(--theme); background: #2a1a40; }
-.bank-options input, .english-setting input { accent-color: var(--theme); }
-.bank-options input { margin: 0 2px 0 0; }
-.bank-options small { color: #c1b1d6; }
+.english-setting input { accent-color: var(--theme); }
 .deck { min-width: 0; }
 .stage { min-height: 555px; isolation: isolate; position: relative; overflow: hidden; display: grid; grid-template-rows: auto minmax(320px, 1fr) auto; border: 1px solid #4d386c; border-radius: 19px; background: radial-gradient(ellipse at 50% 55%, #352253, #191128 56%, #130e20); }
 .stage-track, .stage-footer { position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 16px; padding: 24px; }

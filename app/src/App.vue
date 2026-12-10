@@ -7,6 +7,7 @@ import TourPortrait from './components/tutorial/TourPortrait.vue'
 import CriticalBurst from './components/game/CriticalBurst.vue'
 import EnglishHintSetting from './components/ui/EnglishHintSetting.vue'
 import WordCue from './components/game/WordCue.vue'
+import BankPicker from './components/game/BankPicker.vue'
 import KeyboardPixel from './components/ui/KeyboardPixel.vue'
 import DuelLane from './components/game/DuelLane.vue'
 import DuelStage from './components/game/DuelStage.vue'
@@ -1182,12 +1183,7 @@ onUnmounted(() => {
             <button v-for="library in customLibraries" :key="library.id" class="quiet" type="button" data-selection-sound
               :aria-pressed="activeBank?.libraryId === library.id" @click="selectCustomLibrary(library.id)">{{ library.name }}</button>
           </div>
-          <div v-if="visibleBanks.length" class="bank-options" role="group" aria-label="子分类">
-            <label v-for="bank in visibleBanks" :key="bank.id" :class="{ active: selectedBank === bank.id }">
-              <input v-model="selectedBank" type="radio" name="word-bank" data-selection-sound :value="bank.id" />
-              <span>{{ bank.name }}</span><small>{{ bank.wordCount }} 词</small>
-            </label>
-          </div>
+          <BankPicker v-if="visibleBanks.length" :key="activeBank?.libraryId" v-model="selectedBank" :banks="visibleBanks" />
           <p v-if="bankError" class="notice" role="alert">
             {{ bankError }}。 <button type="button" class="quiet" @click="loadBanks">重试</button>
           </p>
