@@ -4,7 +4,7 @@
   "description": "跟着音乐节奏练习英语单词的桌面游戏",
   "author": "Mario·王",
   "copyright": "© 2026 Mario·王",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "desktop/main.cjs",
   "private": true,
   "workspaces": [

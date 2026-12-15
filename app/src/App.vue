@@ -5,6 +5,8 @@ import PixelDancer from './components/game/PixelDancer.vue'
 import GuidedTour from './components/tutorial/GuidedTour.vue'
 import TourPortrait from './components/tutorial/TourPortrait.vue'
 import CriticalBurst from './components/game/CriticalBurst.vue'
+import DancerFeedback from './components/game/DancerFeedback.vue'
+import { perfectShake, readyReaction, scorePop, type DancerReaction, type ScorePop } from './features/dancer/reactions'
 import EnglishHintSetting from './components/ui/EnglishHintSetting.vue'
 import WordCue from './components/game/WordCue.vue'
 import BankPicker from './components/game/BankPicker.vue'
@@ -259,6 +261,9 @@ const duelVocabularyReady = computed(() => !inDuel.value || hasDuelVocabulary(pr
 const draftReady = ref(false)
 const best = ref(0)
 const missedAt = ref(-Infinity)
+const dancerReaction = ref<DancerReaction>()
+const dancerScorePop = ref<ScorePop>()
+const stageShake = computed(() => roundActive.value && perfectShake(timeMs.value, dancerScorePop.value) || undefined)
 const beatMs = computed(() => 60000 / roundSong.value.bpm)
 const downcast = computed(() => Number.isFinite(missedAt.value))
 const criticalHit = ref<{ combo: CriticalCombo; atMs: number; durationMs: number }>()
@@ -615,6 +620,8 @@ function stop() {
   pendingKeyboardKeys.clear()
   rightShiftHeld = false
   missedAt.value = -Infinity
+  dancerReaction.value = undefined
+  dancerScorePop.value = undefined
   criticalHit.value = undefined
   pressedKeys.clear()
   typedWord.value = ''
@@ -778,7 +785,10 @@ function resolve(timing: Grade, distance = Infinity) {
       hint: Math.max(hintSeen.value, previous?.hint ?? 0),
     })
   }
+  const previousScore = game.score
   game.judge(timing, spelled, distance)
+  dancerScorePop.value = game.grade && game.grade !== 'Miss' ? scorePop(timeMs.value, game.grade, game.score - previousScore) : undefined
+  dancerReaction.value = game.grade && game.grade !== 'Miss' ? { kind: game.grade, at: timeMs.value } : undefined
   playJudgmentSound(game.grade, game.combo)
   done.value++
   typedWord.value = ''
@@ -850,8 +860,17 @@ function duelKey(player: number, code: string, stamp = performance.now()) {
 function duelKeyAt(player: number, code: string, songTime: number) {
   if (!inDuel.value || game.phase !== 'playing') return
   const contestant = duelPlayers.value[player]
-  const grade = enterDuelKey(contestant, steps.value, duelWords.value[player], songTime - game.calibration, code)
-  if (grade) playJudgmentSound(grade, contestant.score.combo)
+  const outcome = enterDuelKey(contestant, steps.value, duelWords.value[player], songTime - game.calibration, code)
+  if (!outcome) return
+  if (outcome === 'letter' || outcome === 'complete') {
+    if (game.soundEffects) soundPlayer?.play(outcome)
+    if (outcome === 'complete' && !Number.isFinite(contestant.missedAt)) {
+      contestant.reaction = readyReaction(judgedTime.value, roundSong.value.offsetMs, beatMs.value)
+    }
+  } else {
+    contestant.reaction = outcome === 'Miss' ? undefined : { kind: outcome, at: judgedTime.value }
+    playJudgmentSound(outcome, contestant.score.combo)
+  }
 }
 
 function input(code: string, stamp = performance.now()) {
@@ -872,6 +891,7 @@ function input(code: string, stamp = performance.now()) {
   if (code === 'Backspace') {
     if (game.soundEffects && typedWord.value) soundPlayer?.play('letter')
     typedWord.value = typedWord.value.slice(0, -1)
+    if (dancerReaction.value?.kind === 'ready') dancerReaction.value = undefined
   } else if (!wordReady.value && /^[A-Z]$/.test(code) && typedWord.value.length < currentSpelling.value.length) {
     typedWord.value += code.toLowerCase()
     if (tutorialWaiting.value && wordReady.value && audio && source) {
@@ -879,6 +899,7 @@ function input(code: string, stamp = performance.now()) {
       source.start(startAt)
       tutorialWaiting.value = false
     }
+    if (wordReady.value && !downcast.value) dancerReaction.value = readyReaction(timeMs.value, roundSong.value.offsetMs, beatMs.value)
     if (game.soundEffects) soundPlayer?.play(wordReady.value ? 'complete' : 'letter')
   }
 }
@@ -1141,8 +1162,9 @@ onUnmounted(() => {
         </button>
       </div>
       <div class="home-options">
-        <section id="tour-songs" class="library" :inert="Boolean(activeTour && tourStep !== 1)" aria-labelledby="song-heading">
+        <section id="tour-songs" class="library" :inert="Boolean(activeTour && tourStep !== 1)" aria-labelledby="song-heading" aria-describedby="song-usage-note">
           <div class="library-head"><h2 id="song-heading">选择歌曲</h2><button class="quiet" type="button" @click="loadSongs">刷新</button></div>
+          <p id="song-usage-note" class="notice song-usage-note">歌曲仅供学习使用，建议 24 小时内删除。</p>
           <input v-model="songSearch" class="search-input" type="search" aria-label="搜索歌曲名" placeholder="搜索歌曲名" />
           <div class="track-list">
             <button v-for="song in visibleSongs" :key="song.id" class="track" :class="{ active: selected.id === song.id }"
@@ -1275,7 +1297,7 @@ onUnmounted(() => {
     </section>
     <div v-show="!atHome && !inDuel" class="game-view">
       <section ref="practiceStage" class="deck" aria-label="节奏舞台" tabindex="-1">
-        <div class="stage" :class="{ boosted: game.combo >= 10, peak: game.combo >= 30 }">
+        <div class="stage" :class="{ boosted: game.combo >= 10, peak: game.combo >= 30 }" :data-shaking="stageShake ? 'perfect' : undefined" :style="{ '--stage-shake': stageShake }">
           <div class="grid-floor" aria-hidden="true"></div>
           <div class="side-lights" aria-hidden="true"></div>
           <div class="stage-effects" aria-hidden="true">
@@ -1288,7 +1310,10 @@ onUnmounted(() => {
             <div class="score"><span>得分</span><strong>{{ game.score.toLocaleString() }}</strong></div>
           </div>
           <div class="playfield">
-            <PixelDancer :pose="dancerPose" :downcast="downcast" :skin-id="tutorialRound ? defaultDancerSkin : dancerSkin" />
+            <DancerFeedback v-slot="{ pose, glow, ghost }" :pose="dancerPose" :now="timeMs" :reaction="roundActive ? dancerReaction : undefined"
+              :score-pop="roundActive ? dancerScorePop : undefined" :combo="game.combo" :active="roundActive" :downcast="downcast" :critical="activeCritical?.progress">
+              <PixelDancer :pose="pose" :glow="glow" :ghost="ghost" :downcast="downcast" :skin-id="tutorialRound ? defaultDancerSkin : dancerSkin" />
+            </DancerFeedback>
             <template v-if="game.phase === 'playing' || game.phase === 'paused'">
               <div v-if="game.phase === 'paused'" class="overlay">
                 <h2>已暂停</h2><button class="primary" @click="resume">继续</button>

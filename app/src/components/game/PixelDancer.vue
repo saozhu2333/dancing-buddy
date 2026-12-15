@@ -4,7 +4,7 @@ import type { Pose } from '../../features/dancer/dance'
 import { dancerSkins, defaultDancerSkin, type DancerSkinId } from '../../features/dancer/dancer-skins'
 import type { DancerSkin } from '../../features/dancer/skin-types'
 
-const props = withDefaults(defineProps<{ pose: Pose; downcast?: boolean; skinId?: DancerSkinId; duelPlayer?: 1 | 2 }>(), { skinId: defaultDancerSkin })
+const props = withDefaults(defineProps<{ pose: Pose; downcast?: boolean; skinId?: DancerSkinId; duelPlayer?: 1 | 2; glow?: boolean; ghost?: boolean }>(), { skinId: defaultDancerSkin })
 const duelColors = {
   1: { accent: '#84aaff', jacket: '#3867d8', jacketShade: '#203c8e', sleeve: '#69a2ff', sleeveShade: '#315baa', hem: '#1c3266', sole: '#6395e8', shirt: '#ddebff' },
   2: { accent: '#76e4ff', jacket: '#168bb7', jacketShade: '#16516f', sleeve: '#55c9f3', sleeveShade: '#217d9d', hem: '#174c71', sole: '#49c8e7', shirt: '#c6f5ff' },
@@ -64,8 +64,9 @@ const limbs = computed(() => {
 <template>
   <svg class="pixel-dancer" viewBox="0 0 44 43" shape-rendering="crispEdges"
     aria-hidden="true" focusable="false" :data-downcast="downcast || undefined" :data-skin="skinId"
-    :data-view="pose.view" :data-rotation="pose.rotation" :data-duel-player="duelPlayer">
-    <path :d="airborne ? 'M15 40h14v1H15zM18 41h8v1h-8z' : 'M10 40h24v1H10zM14 41h16v1H14z'"
+    :data-view="pose.view" :data-rotation="pose.rotation" :data-duel-player="duelPlayer"
+    :style="glow ? { '--limb-glow': palette.accent } : undefined">
+    <path v-if="!ghost" :d="airborne ? 'M15 40h14v1H15zM18 41h8v1h-8z' : 'M10 40h24v1H10zM14 41h16v1H14z'"
       :fill="palette.accent" :opacity="airborne ? .25 : .4"/>
     <g class="dancer-body" :transform="bodyTransform">
       <g v-for="limb in limbs" :key="limb.side">
@@ -74,9 +75,9 @@ const limbs = computed(() => {
         <path :d="limb.armOutline" fill="#120d20"/>
         <path :d="limb.sleeve" :fill="limb.side ? palette.sleeveShade : palette.sleeve"/>
         <rect :x="limb.hand[0] - 2" :y="limb.hand[1] - 2" width="5" height="5" fill="#120d20"/>
-        <rect :x="limb.hand[0] - 1" :y="limb.hand[1] - 1" width="3" height="3" :fill="palette.skin"/>
+        <rect :class="{ 'limb-glow': glow }" :x="limb.hand[0] - 1" :y="limb.hand[1] - 1" width="3" height="3" :fill="palette.skin"/>
         <rect :x="limb.foot[0] - 3" :y="limb.foot[1] - 1" width="7" height="4" fill="#120d20"/>
-        <rect :x="limb.foot[0] - 2" :y="limb.foot[1] - 1" width="5" height="2" :fill="palette.shoes"/>
+        <rect :class="{ 'limb-glow': glow }" :x="limb.foot[0] - 2" :y="limb.foot[1] - 1" width="5" height="2" :fill="palette.shoes"/>
         <rect :x="limb.foot[0] - 2" :y="limb.foot[1] + 1" width="5" height="1" :fill="palette.sole"/>
       </g>
       <g :transform="`translate(${pose.body[0]} ${pose.body[1]})`">
@@ -118,3 +119,7 @@ const limbs = computed(() => {
     </g>
   </svg>
 </template>
+
+<style scoped>
+.limb-glow { filter: drop-shadow(0 0 1.2px var(--limb-glow)); }
+</style>

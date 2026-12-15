@@ -70,7 +70,7 @@ a { color: inherit; text-decoration: none; }
 .duel-dancer[data-position="front"] { left: 50%; bottom: 5%; z-index: 2; transform: translateX(-50%) scale(1.12); }
 .duel-dancer[data-position="back"] { left: 28%; bottom: 30%; transform: translateX(-50%) scale(.83); }
 .duel-dancer[data-position="back"][data-player="2"] { left: 72%; }
-.duel-dancer span { padding: 2px 7px; border: 1px solid currentColor; border-radius: 5px; background: #101a2d; color: var(--theme); font-size: 12px; font-weight: 700; }
+.duel-dancer > span { padding: 2px 7px; border: 1px solid currentColor; border-radius: 5px; background: #101a2d; color: var(--theme); font-size: 12px; font-weight: 700; }
 .duel-dancer .pixel-dancer { width: clamp(73px, 12vw, 110px); height: auto; }
 .duel-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 9px; }
 .duel-lane { display: grid; justify-items: center; align-content: start; gap: 7px; min-width: 0; padding: 7px clamp(5px, 2vw, 16px) 10px; border: 1px solid #466eae; border-radius: 10px; background: #10182e; }
@@ -118,6 +118,7 @@ a { color: inherit; text-decoration: none; }
 .home-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 19px; align-items: start; }
 .home-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
 .home .error { color: #ffb1bd; }
+.song-usage-note { margin: 0 0 8px; }
 .track-list { max-height: 330px; overflow: auto; }
 .difficulty-select { margin-top: 12px; padding-top: 11px; border-top: 1px solid #493762; }
 .difficulty-select h3 { margin: 0 0 8px; font-size: 15px; }
@@ -134,6 +135,9 @@ a { color: inherit; text-decoration: none; }
 .english-setting input { accent-color: var(--theme); }
 .deck { min-width: 0; }
 .stage { min-height: 555px; isolation: isolate; position: relative; overflow: hidden; display: grid; grid-template-rows: auto minmax(320px, 1fr) auto; border: 1px solid #4d386c; border-radius: 19px; background: radial-gradient(ellipse at 50% 55%, #352253, #191128 56%, #130e20); }
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-shaking], .duel-stage[data-shaking] { translate: var(--stage-shake); }
+}
 .stage-track, .stage-footer { position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 16px; padding: 24px; }
 .stage-track span, .stage-footer { color: #cbbade; font-size: 13px; }
 .stage-track h1 { margin: 6px 0 4px; font-size: clamp(24px, 4.6vw, 50px); line-height: 1.08; overflow-wrap: anywhere; }
@@ -167,6 +171,19 @@ a { color: inherit; text-decoration: none; }
 .letter-slot.filled { color: #f6f1ff; }
 .letter-slot.incorrect { color: #ffb3be; border-color: #ff9eab; }
 .word-card.solved .letter-slot { background: var(--theme); color: #1a1023; }
+@media (prefers-reduced-motion: no-preference) {
+  .letter-slot.filled { animation: letter-impact 120ms ease-out; }
+  .word-card.solved { animation: spelling-impact 190ms ease-out; }
+  @keyframes letter-impact {
+    0% { transform: translateY(2px) scale(.9); filter: brightness(1.42); }
+    55% { transform: translateY(-1px) scale(1.06); }
+    100% { transform: none; }
+  }
+  @keyframes spelling-impact {
+    0% { filter: brightness(1.38); }
+    100% { filter: brightness(1); }
+  }
+}
 .word-separator { min-width: 6px; white-space: pre; color: #d9c7ee; font: 700 20px/1 Consolas, monospace; }
 .word-length { color: #cbbade; font-size: 12px; }
 .word-entry { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 26px; }
@@ -365,7 +382,7 @@ html:has(.in-round), body:has(.in-round) { overflow: hidden; overscroll-behavior
 .in-round .stage-track h1 { font-size: clamp(18px, min(4.5vw, 4.7dvh), 42px); }
 .in-round .stage-track > div:first-child, .in-round .playfield, .in-round .word-prompt { min-width: 0; }
 .in-round .playfield { grid-template-rows: auto minmax(auto, 1fr); padding-inline: 8px; }
-.in-round .playfield > .pixel-dancer { width: auto; height: clamp(42px, min(13cqh, 25vw), 236px); }
+.in-round .playfield > .dancer-feedback .pixel-dancer { width: auto; height: clamp(42px, min(13cqh, 25vw), 236px); }
 .in-round .cue { width: min(100%, 660px); min-height: 0; gap: clamp(4px, 1dvh, 10px); }
 .in-round .judgment { min-height: clamp(30px, 6dvh, 58px); }
 .in-round :is(.word-prompt, .duel-prompt) .word-meaning { font-size: clamp(15px, min(4vw, 3.5dvh), 29px); }
